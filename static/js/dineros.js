@@ -275,13 +275,13 @@
                             if (src.type === 'Place' && dst.type === 'Page' && dst.subType === 'Topic') {
                                 let pCount = Object.values(elements).filter(e => e.parentId === dst.id).length;
                                 let pId = 'Port' + counter++;
-                                elements[pId] = { id: pId, name: 'publisher', type: 'Port', x: dst.x + 20, y: dst.y + 40 + pCount*30, parentId: dst.id, isRef: true, targetId: src.id, limit: 0, refDirection: 'in' };
+                                elements[pId] = { id: pId, name: 'publisher', type: 'Port', x: dst.x + 20, y: dst.y + 40 + pCount*30, parentId: dst.id, isRef: true, targetId: src.id, limit: 1, refDirection: 'in' };
                                 valid = false;
                             }
                             else if (src.type === 'Page' && src.subType === 'Topic' && dst.type === 'Place') {
                                 let pCount = Object.values(elements).filter(e => e.parentId === src.id).length;
                                 let pId = 'Port' + counter++;
-                                elements[pId] = { id: pId, name: 'subscriber', type: 'Port', x: src.x + src.w - 20, y: src.y + 40 + pCount*30, parentId: src.id, isRef: true, targetId: dst.id, limit: 0, refDirection: 'out' };
+                                elements[pId] = { id: pId, name: 'subscriber', type: 'Port', x: src.x + src.w - 20, y: src.y + 40 + pCount*30, parentId: src.id, isRef: true, targetId: dst.id, limit: 1, refDirection: 'out' };
                                 valid = false;
                             }
                             else if (src.type === 'Place' && dst.type === 'Page' && dst.subType === 'Service') {
@@ -878,7 +878,31 @@
                 xml += `      </callbackgroups>\n    </toolspecific>\n`;
             }
 
-            xml += `    <page id="root">\n`;
+            // the flattener resolves references below the page with id "top"
+            xml += `    <page id="top">\n`;
+
+            // Arcs are written inside the page that holds both endpoints. The flattener instantiates
+            // server callback pages as prototypes and copies only the arcs inside the page, so an arc
+            // kept at the top level would be left dangling.
+            const emittedArcs = new Set();
+            function serializeArc(arc, i) {
+                let out = `      <arc id="a${i}" source="${arc.src}" target="${arc.dst}">\n`;
+                if (arc.type === 'inhibitor') out += `        <toolspecific tool="ModernPetriEditor" version="1.0" type="inhibitor"/>\n`;
+                return out + `      </arc>\n`;
+            }
+            function isSerializableArc(arc) {
+                return elements[arc.src] && elements[arc.dst] && elements[arc.src].type !== 'Port' && elements[arc.dst].type !== 'Port';
+            }
+            function serializeArcsInside(pageId) {
+                let out = '';
+                arcs.forEach((arc, i) => {
+                    if (emittedArcs.has(i) || !isSerializableArc(arc)) return;
+                    if (elements[arc.src].parentId === pageId && elements[arc.dst].parentId === pageId) {
+                        out += serializeArc(arc, i); emittedArcs.add(i);
+                    }
+                });
+                return out;
+            }
 
             function serializeNode(id) {
                 const el = elements[id]; let out = '';
@@ -897,20 +921,30 @@
                                 for (let sid in elements) { if (elements[sid].parentId === elements[cid].id) out += serializeNode(sid); }
                             }
                         }
+                        out += serializeArcsInside(el.id);
                         out += `      </page>\n`;
                     } else if (['callbackTimer', 'callbackSubscriber', 'callbackServer'].includes(tag)) {
                         out += `      <page id="${el.id}">\n        <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">\n          <type>${tag}</type>\n`;
                         const cbParent = elements[el.parentId]; if (cbParent) out += `          <group>${cbParent.name}</group>\n`;
                         if (el.meta.t) out += `          <timer>${el.meta.t}</timer>\n`;
+                        if (tag === 'callbackServer') {
+                            // the flattener matches a server callback to its service by name
+                            const svc = Object.values(elements).find(s => s.subType === 'Service' &&
+                                Object.values(elements).some(p => p.parentId === s.id && p.name === 'server_req' &&
+                                    elements[p.targetId] && elements[p.targetId].parentId === el.id));
+                            if (svc) out += `          <serviceName>${svc.name}</serviceName>\n`;
+                        }
                         out += `          <priority>${el.meta.prio}</priority>\n        </toolspecific>\n`;
                         out += `        <name><text>${el.name}</text></name>\n`;
                         out += `        <graphics><position x="${el.x}" y="${el.y}"/><dimension x="${el.w}" y="${el.h}"/></graphics>\n`;
                         for (let cid in elements) { if (elements[cid].parentId === el.id) out += serializeNode(cid); }
+                        out += serializeArcsInside(el.id);
                         out += `      </page>\n`;
                     } else {
                         out += `      <page id="${el.id}">\n        <name><text>${el.name}</text></name>\n`;
                         out += `        <graphics><position x="${el.x}" y="${el.y}"/><dimension x="${el.w}" y="${el.h}"/></graphics>\n`;
                         for (let cid in elements) { if (elements[cid].parentId === el.id) out += serializeNode(cid); }
+                        out += serializeArcsInside(el.id);
                         out += `      </page>\n`;
                     }
                 } else if (el.type === 'Place' || el.type === 'Port') {
@@ -950,11 +984,7 @@
             for (let id in elements) { if (!elements[id].parentId && !['Topic', 'Service', 'Channel'].includes(elements[id].subType)) xml += serializeNode(id); }
 
             arcs.forEach((arc, i) => {
-                if (elements[arc.src] && elements[arc.dst] && elements[arc.src].type !== 'Port' && elements[arc.dst].type !== 'Port') {
-                    xml += `      <arc id="a${i}" source="${arc.src}" target="${arc.dst}">\n`;
-                    if (arc.type === 'inhibitor') xml += `        <toolspecific tool="ModernPetriEditor" version="1.0" type="inhibitor"/>\n`;
-                    xml += `      </arc>\n`;
-                }
+                if (!emittedArcs.has(i) && isSerializableArc(arc)) xml += serializeArc(arc, i);
             });
 
             const topics = Object.values(elements).filter(e => e.subType === 'Topic');

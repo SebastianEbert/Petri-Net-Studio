@@ -52,16 +52,16 @@
         .inline-input.timing { font-family: monospace; }
         .inline-input.meta { color: #ef4444; border-color: #ef4444; font-family: serif; font-style: italic; }
 
-        #mqtt-feed { position: absolute; top: 75px; right: 20px; width: 320px; bottom: 100px; display: flex; flex-direction: column; z-index: 100; transform: translateX(0); opacity: 1; pointer-events: auto; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease; }
+        #mqtt-feed { position: absolute; top: 75px; right: 20px; width: 450px; bottom: 100px; display: flex; flex-direction: column; z-index: 100; transform: translateX(0); opacity: 1; pointer-events: auto; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease; }
         #mqtt-feed.hidden { transform: translateX(120%); opacity: 0; pointer-events: none; }
-        .feed-header { padding: 12px 16px; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; }
-        #mqtt-status { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background-color: var(--danger); margin-left: 8px; box-shadow: 0 0 8px currentColor; }
-        .feed-content { flex-grow: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-        .feed-entry { background: var(--bg-color); border: 1px solid var(--border-light); border-radius: 8px; padding: 8px 12px; font-family: monospace; font-size: 11px; word-break: break-all; transition: border-color 0.2s; }
+        .feed-header { padding: 16px 22px; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 18px; }
+        #mqtt-status { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background-color: var(--danger); margin-left: 10px; box-shadow: 0 0 8px currentColor; }
+        .feed-content { flex-grow: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+        .feed-entry { background: var(--bg-color); border: 1px solid var(--border-light); border-radius: 8px; padding: 11px 16px; font-family: monospace; font-size: 15px; word-break: break-all; transition: border-color 0.2s; }
         .feed-entry.success { border-left: 3px solid var(--target); }
         .feed-entry.error { border-left: 3px solid var(--danger); }
         .feed-entry.info { border-left: 3px solid var(--primary); }
-        .feed-time { color: var(--text-muted); font-size: 10px; margin-bottom: 4px; display: block; }
+        .feed-time { color: var(--text-muted); font-size: 13px; margin-bottom: 5px; display: block; }
     </style>
 </head>
 <body>

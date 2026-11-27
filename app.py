@@ -22,6 +22,12 @@ if __name__ == '__main__':
         action='store_true', 
         help='Launch the Dineros configuration of the editor'
     )
+    parser.add_argument(
+        '--host',
+        default='127.0.0.1',
+        help='Address to listen on (default: 127.0.0.1; use 0.0.0.0 inside a container)'
+    )
+    parser.add_argument('--port', type=int, default=5000, help='Port to listen on (default: 5000)')
     
     args = parser.parse_args()
 
@@ -32,5 +38,5 @@ if __name__ == '__main__':
     else:
         print("Starting Petri Net Editor in DEFAULT mode...")
 
-    print("Open your browser to: http://localhost:5000")
-    app.run(debug=True, port=5000)
+    print(f"Open your browser to: http://localhost:{args.port}")
+    app.run(debug=True, host=args.host, port=args.port)
