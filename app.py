@@ -1,10 +1,13 @@
 import argparse
-from flask import Flask, render_template
+import os
+from flask import Flask, abort, render_template, send_from_directory
 
 app = Flask(__name__)
 
 # Global variable to track the active mode
 EDITOR_MODE = "default"
+# Folder whose .pnml files are served at /models/<file> (open one with /?model=/models/<file>)
+MODELS_DIR = None
 
 @app.route('/')
 def index():
@@ -13,6 +16,12 @@ def index():
         return render_template('dineros.html')
     else:
         return render_template('index.html')
+
+@app.route('/models/<path:name>')
+def models(name):
+    if not MODELS_DIR or not name.endswith('.pnml'):
+        abort(404)
+    return send_from_directory(MODELS_DIR, name)
 
 if __name__ == '__main__':
     # Set up the argument parser
@@ -28,8 +37,11 @@ if __name__ == '__main__':
         help='Address to listen on (default: 127.0.0.1; use 0.0.0.0 inside a container)'
     )
     parser.add_argument('--port', type=int, default=5000, help='Port to listen on (default: 5000)')
+    parser.add_argument('--models', help='folder with .pnml files served at /models/<file>')
     
     args = parser.parse_args()
+    if args.models:
+        MODELS_DIR = os.path.abspath(args.models)
 
     # Determine mode based on arguments
     if args.dineros:

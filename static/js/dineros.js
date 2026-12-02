@@ -23,25 +23,43 @@
             el.appendChild(time); el.appendChild(document.createTextNode(msg)); feedContent.prepend(el);
         }
 
-        const brokerUrl = 'wss://broker.emqx.io:8084/mqtt';
-        const mqttTopic = 'dineros/editor/marking';
+        // ?broker=ws://localhost:9001  ?topic=...  ?model=<url of a .pnml to open>
+        const urlParams = new URLSearchParams(window.location.search);
+        const brokerUrl = urlParams.get('broker') || 'wss://broker.emqx.io:8084/mqtt';
+        const mqttTopic = urlParams.get('topic') || 'dineros/editor/marking';
         let mqttClient = null;
+        // latest live token count per place id; applied again when a net is (re)loaded
+        const liveTokens = {};
+        const unknownIds = new Set();
+        function applyLiveTokens() {
+            let n = 0;
+            for (const [id, tokens] of Object.entries(liveTokens)) {
+                if (elements[id] && elements[id].type === 'Place') { elements[id].tokens = tokens; n++; }
+            }
+            if (n > 0) redraw();
+        }
 
         try {
             mqttClient = mqtt.connect(brokerUrl);
             mqttClient.on('connect', () => {
                 mqttStatus.style.backgroundColor = 'var(--target)'; logToFeed(`Connected to broker: ${brokerUrl}`, 'success');
-                mqttClient.subscribe(mqttTopic, (err) => { if (!err) logToFeed(`Listening on topic: ${mqttTopic}`, 'info'); });
+                // one topic for all places, or one retained subtopic per place (<topic>/<place id>)
+                mqttClient.subscribe([mqttTopic, mqttTopic + '/#'], (err) => { if (!err) logToFeed(`Listening on topic: ${mqttTopic}`, 'info'); });
             });
             mqttClient.on('message', (topic, message) => {
                 try {
                     const payload = JSON.parse(message.toString());
                     if (payload.id && typeof payload.tokens === 'number') {
+                        liveTokens[payload.id] = Math.max(0, payload.tokens);
                         if (elements[payload.id] && elements[payload.id].type === 'Place') {
                             elements[payload.id].tokens = Math.max(0, payload.tokens);
                             logToFeed(`Set tokens for ${payload.id} to ${payload.tokens}`, 'success');
                             markDirty(); redraw();
-                        } else { logToFeed(`Place ID ${payload.id} not found in model`, 'error'); }
+                        } else if (!unknownIds.has(payload.id)) {
+                            // places of other nets arrive too (one broker for all nodes): note once
+                            unknownIds.add(payload.id);
+                            logToFeed(`Place ID ${payload.id} is not in this net (ignored)`, 'info');
+                        }
                     } else { logToFeed(`Invalid JSON structure received`, 'error'); }
                 } catch (e) { logToFeed(`Failed to parse MQTT message`, 'error'); }
             });
@@ -857,6 +875,7 @@
 
                 if (!hasPageGraphics) runAutoLayout();
                 else redraw();
+                applyLiveTokens();
             };
             reader.readAsText(file);
         }
@@ -1028,3 +1047,12 @@
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a'); a.href = url; a.download = `${modelName}.pnml`; a.click(); markClean();
         });
+
+        // Open the net given as ?model=<url> (e.g. /models/ControllerNode.pnml)
+        const modelUrl = urlParams.get('model');
+        if (modelUrl) {
+            fetch(modelUrl)
+                .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); })
+                .then(blob => importPNML(blob))
+                .catch(e => logToFeed(`Could not load ${modelUrl}: ${e.message}`, 'error'));
+        }

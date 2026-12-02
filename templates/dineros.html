@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DiNeROS Studio</title>
-    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <!-- MQTT client, kept locally so that the editor also works offline (MIT licence, mqtt.js v5) -->
+    <script src="{{ url_for('static', filename='js/vendor/mqtt.min.js') }}"></script>
     <style>
         :root {
             --bg-color: #fafbfc; --dot-color: #cbd5e1; --panel-bg: rgba(255, 255, 255, 0.85);
