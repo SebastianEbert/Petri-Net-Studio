@@ -107,7 +107,7 @@
             btn.addEventListener('click', (e) => {
                 let tool = e.target.getAttribute('data-tool'); if (!tool) tool = e.target.closest('.tool-btn').getAttribute('data-tool');
                 if (!tool) return;
-                if (tool === 'Clear') { elements = {}; arcs = []; counter = 1; selectedElement = null; linkingReference = null; setTool('Select'); markDirty(); return; }
+                if (tool === 'Clear') { elements = {}; arcs = []; counter = 1; selectedElement = null; linkingReference = null; PnmlStore.forget(); setTool('Select'); markDirty(); return; }
                 setTool(tool);
             });
         });
@@ -143,6 +143,28 @@
                 const n = elements[id];
                 if (n.type !== 'Page' && Math.abs(n.x - wx) < 22 && Math.abs(n.y - wy) < 22) return n;
             } return getDeepestPageAt(wx, wy);
+        }
+
+        // Distance from point (px,py) to segment (a,b), in world units.
+        function distToSegment(px, py, a, b) {
+            const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
+            const t = len2 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len2)) : 0;
+            return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+        }
+
+        // Index of the arc closest to (wx,wy) within a few screen pixels, or -1.
+        // Endpoints mirror redraw(): arcs into a Page are drawn center to center.
+        function getArcIndexAt(wx, wy) {
+            let best = -1, bestD = 6 / scale;
+            arcs.forEach((arc, i) => {
+                const s = elements[arc.src], d = elements[arc.dst];
+                if (!s || !d) return;
+                let st = getCenter(s), en = getCenter(d);
+                if (d.type !== 'Page') { st = getPerimeterPoint(s, getCenter(d).x, getCenter(d).y); en = getPerimeterPoint(d, getCenter(s).x, getCenter(s).y); }
+                const dist = distToSegment(wx, wy, st, en);
+                if (dist <= bestD) { bestD = dist; best = i; }
+            });
+            return best;
         }
 
         function deleteElementTree(id) {
@@ -193,7 +215,9 @@
 
             if (currentTool === 'Delete') {
                 const node = getNodeAt(worldX, worldY);
-                if (node) { deleteElementTree(node.id); markDirty(); setTool('Select'); redraw(); }
+                const arcIdx = (node && node.type !== 'Page') ? -1 : getArcIndexAt(worldX, worldY);
+                if (arcIdx >= 0) { arcs.splice(arcIdx, 1); markDirty(); setTool('Select'); redraw(); }
+                else if (node) { deleteElementTree(node.id); markDirty(); setTool('Select'); redraw(); }
                 return;
             }
 
@@ -718,8 +742,8 @@
         // XSD Accurate DiNeROS XML Parser & Generator
         // -------------------------------------------------------------
 
-        document.getElementById('btn-open').addEventListener('click', () => { document.getElementById('file-input').click(); });
-        document.getElementById('file-input').addEventListener('change', (e) => { if (e.target.files.length > 0) { fileHandle = null; importPNML(e.target.files[0]); e.target.value = ''; } });
+        document.getElementById('btn-open').addEventListener('click', () => PnmlStore.open(document.getElementById('file-input'), importPNML));
+        document.getElementById('file-input').addEventListener('change', (e) => { if (e.target.files.length > 0) { PnmlStore.openedFromInput(e.target.files[0]); importPNML(e.target.files[0]); e.target.value = ''; } });
 
         function getChildTag(node, tagName) { for(let i=0; i<node.children.length; i++) { if(node.children[i].tagName.toLowerCase() === tagName.toLowerCase()) return node.children[i]; } return null; }
 
@@ -1041,11 +1065,15 @@
             return xml;
         }
 
-        document.getElementById('btn-save').addEventListener('click', () => {
-            showToast("Saving...", false);
-            const blob = new Blob([generatePNMLString()], { type: 'text/xml' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = `${modelName}.pnml`; a.click(); markClean();
+        async function handleSave() {
+            try {
+                const msg = await PnmlStore.save(generatePNMLString(), modelName);
+                if (msg) { markClean(); showToast(msg); }
+            } catch (err) { console.error(err); showToast(`Save failed: ${err.message}`, true); }
+        }
+        document.getElementById('btn-save').addEventListener('click', handleSave);
+        window.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.code === 'KeyS') { e.preventDefault(); handleSave(); }
         });
 
         // Open the net given as ?model=<url> (e.g. /models/ControllerNode.pnml)
@@ -1053,6 +1081,6 @@
         if (modelUrl) {
             fetch(modelUrl)
                 .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); })
-                .then(blob => importPNML(blob))
+                .then(blob => { PnmlStore.openedFromUrl(modelUrl); importPNML(blob); })
                 .catch(e => logToFeed(`Could not load ${modelUrl}: ${e.message}`, 'error'));
         }

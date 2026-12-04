@@ -1,13 +1,15 @@
 import argparse
 import os
-from flask import Flask, abort, render_template, send_from_directory
+from flask import Flask, abort, jsonify, render_template, request, send_from_directory
+from werkzeug.security import safe_join
 
 app = Flask(__name__)
 
 # Global variable to track the active mode
 EDITOR_MODE = "default"
 # Folder whose .pnml files are served at /models/<file> (open one with /?model=/models/<file>)
-MODELS_DIR = None
+# and written back there by the editor's Save. Defaults to the working directory.
+MODELS_DIR = os.getcwd()
 
 @app.route('/')
 def index():
@@ -23,6 +25,20 @@ def models(name):
         abort(404)
     return send_from_directory(MODELS_DIR, name)
 
+@app.route('/models/<path:name>', methods=['PUT'])
+def save_model(name):
+    path = safe_join(MODELS_DIR, name) if MODELS_DIR else None
+    if not path or not name.endswith('.pnml'):
+        abort(400, 'only .pnml files inside the models folder')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as f:
+        f.write(request.get_data())
+    return '', 204
+
+@app.route('/api/storage')
+def storage():
+    return jsonify(dir=MODELS_DIR)
+
 if __name__ == '__main__':
     # Set up the argument parser
     parser = argparse.ArgumentParser(description="Petri Net Editor Server")
@@ -37,7 +53,7 @@ if __name__ == '__main__':
         help='Address to listen on (default: 127.0.0.1; use 0.0.0.0 inside a container)'
     )
     parser.add_argument('--port', type=int, default=5000, help='Port to listen on (default: 5000)')
-    parser.add_argument('--models', help='folder with .pnml files served at /models/<file>')
+    parser.add_argument('--models', help='folder with .pnml files served at /models/<file> and saved into by the editor (default: current directory)')
     
     args = parser.parse_args()
     if args.models:

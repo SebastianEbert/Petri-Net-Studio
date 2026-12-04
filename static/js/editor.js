@@ -16,7 +16,7 @@
         let dragOffsetX = 0, dragOffsetY = 0, selectedForArc = null;
         let linkingReference = null, mouseWorldX = 0, mouseWorldY = 0;
 
-        let modelName = "Untitled_Net", isDirty = false, fileHandle = null;
+        let modelName = "Untitled_Net", isDirty = false;
 
         // --- Dark Mode Logic ---
         themeToggle.addEventListener('click', () => {
@@ -172,29 +172,13 @@
         }
 
         async function handleSave() {
-            const xmlData = generatePNMLString();
-            if (window.showSaveFilePicker) {
-                try {
-                    if (!fileHandle) fileHandle = await window.showSaveFilePicker({ suggestedName: modelName + '.pnml', types: [{ description: 'PNML Files', accept: { 'application/xml': ['.pnml', '.xml'] } }] });
-                    const writable = await fileHandle.createWritable();
-                    await writable.write(xmlData); await writable.close();
-                    markClean(); showToast("File overwritten silently!");
-                } catch (err) { console.error("Save cancelled:", err); }
-            } else {
-                const blob = new Blob([xmlData], { type: 'text/xml' }); const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a'); a.href = url; a.download = `${modelName}.pnml`; document.body.appendChild(a); a.click(); document.body.removeChild(a); window.URL.revokeObjectURL(url);
-                markClean(); showToast("Downloaded updated PNML!");
-            }
+            try {
+                const msg = await PnmlStore.save(generatePNMLString(), modelName);
+                if (msg) { markClean(); showToast(msg); }
+            } catch (err) { console.error(err); showToast(`Save failed: ${err.message}`, true); }
         }
 
-        async function handleOpen() {
-            if (window.showOpenFilePicker) {
-                try {
-                    const [handle] = await window.showOpenFilePicker({ types: [{ description: 'PNML Files', accept: { 'application/xml': ['.pnml', '.xml'] } }] });
-                    fileHandle = handle; const file = await handle.getFile(); importPNML(file);
-                } catch (err) { console.error("Open cancelled:", err); }
-            } else { document.getElementById('file-input').click(); }
-        }
+        function handleOpen() { PnmlStore.open(document.getElementById('file-input'), importPNML); }
 
         function getChildTag(node, tagName) { for(let i=0; i<node.children.length; i++) { if(node.children[i].tagName.toLowerCase() === tagName.toLowerCase()) return node.children[i]; } return null; }
 
@@ -260,7 +244,7 @@
 
         document.getElementById('btn-save').addEventListener('click', handleSave);
         document.getElementById('btn-open').addEventListener('click', handleOpen);
-        document.getElementById('file-input').addEventListener('change', (e) => { if (e.target.files.length > 0) { fileHandle = null; importPNML(e.target.files[0]); e.target.value = ''; } });
+        document.getElementById('file-input').addEventListener('change', (e) => { if (e.target.files.length > 0) { PnmlStore.openedFromInput(e.target.files[0]); importPNML(e.target.files[0]); e.target.value = ''; } });
 
         window.addEventListener('keydown', function(e) {
             if (document.getElementById('inline-editor')) return;
@@ -290,7 +274,7 @@
                 if (!currentBtn) return;
 
                 const tool = currentBtn.getAttribute('data-tool');
-                if (tool === 'Clear') { elements = {}; arcs = []; counter = 1; selectedElement = null; linkingReference = null; scale = 1; offsetX = 0; offsetY = 0; fileHandle = null; updateModelName("Untitled_Net"); setZoom(1); setTool('Select'); markDirty(); return; }
+                if (tool === 'Clear') { elements = {}; arcs = []; counter = 1; selectedElement = null; linkingReference = null; scale = 1; offsetX = 0; offsetY = 0; PnmlStore.forget(); updateModelName("Untitled_Net"); setZoom(1); setTool('Select'); markDirty(); return; }
                 setTool(tool);
             });
         });
@@ -363,6 +347,26 @@
             const acos = Math.abs(Math.cos(a)), asin = Math.abs(Math.sin(a));
             const d = (hw * asin < hh * acos) ? (hw / acos) : (hh / asin);
             return { x: c.x + d * Math.cos(a), y: c.y + d * Math.sin(a) };
+        }
+
+        // Distance from point (px,py) to segment (a,b), in world units.
+        function distToSegment(px, py, a, b) {
+            const dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy;
+            const t = len2 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len2)) : 0;
+            return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+        }
+
+        // Index of the arc closest to (wx,wy) within a few screen pixels, or -1.
+        function getArcIndexAt(wx, wy) {
+            let best = -1, bestD = 6 / scale;
+            arcs.forEach((arc, i) => {
+                const s = elements[arc.src], d = elements[arc.dst];
+                if (!s || !d) return;
+                const st = getPerimeterPoint(s, getCenter(d).x, getCenter(d).y), en = getPerimeterPoint(d, getCenter(s).x, getCenter(s).y);
+                const dist = distToSegment(wx, wy, st, en);
+                if (dist <= bestD) { bestD = dist; best = i; }
+            });
+            return best;
         }
 
         function moveElementTree(el, dx, dy) {
@@ -448,7 +452,13 @@
                 linkingReference = null; setTool('Select'); redraw(); return;
             }
 
-            if (currentTool === 'Delete') { const node = getNodeAt(worldX, worldY); if (node) { deleteElementTree(node.id); markDirty(); redraw(); } return; }
+            if (currentTool === 'Delete') {
+                const node = getNodeAt(worldX, worldY);
+                const arcIdx = (node && node.type !== 'Page') ? -1 : getArcIndexAt(worldX, worldY);
+                if (arcIdx >= 0) { arcs.splice(arcIdx, 1); markDirty(); redraw(); }
+                else if (node) { deleteElementTree(node.id); markDirty(); redraw(); }
+                return;
+            }
 
             if (currentTool === 'Select') {
                 const node = getNodeAt(worldX, worldY);
