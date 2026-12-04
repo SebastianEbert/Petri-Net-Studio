@@ -12,6 +12,7 @@ The files stay ordinary PNML P/T nets: lanes are pages, and handovers are places
 
 - [Quick start](#quick-start)
 - [Concepts](#concepts)
+- [Examples](#examples)
 - [Using the editor](#using-the-editor)
 - [Rules](#rules)
 - [File format](#file-format)
@@ -45,6 +46,19 @@ Then go to <http://localhost:5000/?model=/models/OrderProcess.pnml>. Nets opened
 | Place, transition, timed transition, reference, page, arc, inhibitor arc | As in the default editor, but always inside one lane. | As in the default editor. |
 
 A handover reads like a message: the sending lane puts tokens in, and the receiving lane takes them out. It starts empty.
+
+## Examples
+
+All examples are in [`examples/`](examples/). Open one with `python app.py --swimlane --models docs/swimlane/examples` and `http://localhost:5000/?model=/models/<file>`.
+
+| Example | Lanes | Shows |
+|---|---|---|
+| [`OrderProcess.pnml`](examples/OrderProcess.pnml) | Customer, Shop, Courier | The basic flow; a handover between non-neighbouring lanes (pipe across Shop); a timed transition |
+| [`RequestResponse.pnml`](examples/RequestResponse.pnml) | Client, Server | A cycle with handovers in both directions; the server is a resource (`ready`) that is taken and given back |
+| [`ProducerConsumer.pnml`](examples/ProducerConsumer.pnml) | Producer, Consumer | A bounded buffer: the producer has 3 `credits`, and each acknowledged item returns one. An **inhibitor arc from a handover input** lets the consumer end its shift only while no item is waiting |
+| [`LoanApplication.pnml`](examples/LoanApplication.pnml) | Applicant, Clerk, RiskAssessment, Manager | Four lanes; a **sub-page** (`Scoring`) inside a lane; a **reference** within a lane (`scoreRef`); a **choice** (approve or reject) with one handover per outcome; two handovers that skip two lanes |
+
+![LoanApplication example](images/example-loan-application.png)
 
 ## Using the editor
 
@@ -179,5 +193,5 @@ This prints `valid swimlane net`, or every problem with its rule number. The exi
 | [`swimlane.ecore`](swimlane.ecore) | Metamodel (EMF), with the rules as OCL invariants |
 | [`swimlane.rng`](swimlane.rng) | RELAX NG schema for the XML |
 | [`validate.py`](validate.py) | Rule checker |
-| [`examples/OrderProcess.pnml`](examples/OrderProcess.pnml) | Example net |
+| [`examples/`](examples/) | Example nets (see [Examples](#examples)) |
 | [`images/`](images/) | Screenshots used on this page |

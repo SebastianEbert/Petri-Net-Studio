@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pnml xmlns="http://www.pnml.org/version-2009/grammar/pnml">
+  <net id="LoanApplication" type="http://www.pnml.org/version-2009/grammar/ptnet">
+    <name><text>LoanApplication</text></name>
+    <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><swimlaneNet orientation="horizontal"/></toolspecific>
+    <page id="root">
+      <page id="Applicant">
+        <name><text>Applicant</text></name>
+        <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><lane order="0" color="#fde68a"/></toolspecific>
+        <graphics><position x="0" y="0"/><dimension x="1400" y="200"/></graphics>
+        <place id="start">
+          <name><text>start</text></name>
+          <initialMarking><text>1</text></initialMarking>
+          <graphics><position x="120" y="100"/></graphics>
+        </place>
+        <transition id="submit">
+          <name><text>submit</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="240" y="100"/></graphics>
+        </transition>
+        <place id="application">
+          <name><text>application</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="360" y="200"/></graphics>
+        </place>
+        <referencePlace id="approval_in" ref="approval">
+          <name><text>approval</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="1180" y="200"/></graphics>
+        </referencePlace>
+        <referencePlace id="rejection_in" ref="rejection">
+          <name><text>rejection</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="1340" y="200"/></graphics>
+        </referencePlace>
+        <transition id="acceptOffer">
+          <name><text>acceptOffer</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="1180" y="130"/></graphics>
+        </transition>
+        <transition id="acknowledgeRejection">
+          <name><text>acknowledgeRejection</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="1340" y="130"/></graphics>
+        </transition>
+        <place id="done">
+          <name><text>done</text></name>
+          <initialMarking><text>0</text></initialMarking>
+          <graphics><position x="1260" y="50"/></graphics>
+        </place>
+        <arc id="a1" source="start" target="submit"/>
+        <arc id="a2" source="submit" target="application"/>
+        <arc id="a3" source="approval_in" target="acceptOffer"/>
+        <arc id="a4" source="rejection_in" target="acknowledgeRejection"/>
+        <arc id="a5" source="acceptOffer" target="done"/>
+        <arc id="a6" source="acknowledgeRejection" target="done"/>
+      </page>
+      <page id="Clerk">
+        <name><text>Clerk</text></name>
+        <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><lane order="1" color="#bfdbfe"/></toolspecific>
+        <graphics><position x="0" y="200"/><dimension x="1400" y="200"/></graphics>
+        <referencePlace id="application_in" ref="application">
+          <name><text>application</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="360" y="200"/></graphics>
+        </referencePlace>
+        <transition id="checkDocuments">
+          <name><text>checkDocuments</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="480" y="300"/></graphics>
+        </transition>
+        <place id="caseOpen">
+          <name><text>caseOpen</text></name>
+          <initialMarking><text>0</text></initialMarking>
+          <graphics><position x="640" y="340"/></graphics>
+        </place>
+        <place id="riskRequest">
+          <name><text>riskRequest</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="560" y="400"/></graphics>
+        </place>
+        <referencePlace id="riskReport_in" ref="riskReport">
+          <name><text>riskReport</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="1000" y="400"/></graphics>
+        </referencePlace>
+        <transition id="prepareDecision">
+          <name><text>prepareDecision</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="840" y="300"/></graphics>
+        </transition>
+        <place id="decisionRequest">
+          <name><text>decisionRequest</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="800" y="400"/></graphics>
+        </place>
+        <arc id="a7" source="application_in" target="checkDocuments"/>
+        <arc id="a8" source="checkDocuments" target="riskRequest"/>
+        <arc id="a9" source="checkDocuments" target="caseOpen"/>
+        <arc id="a10" source="riskReport_in" target="prepareDecision"/>
+        <arc id="a11" source="caseOpen" target="prepareDecision"/>
+        <arc id="a12" source="prepareDecision" target="decisionRequest"/>
+      </page>
+      <page id="RiskAssessment">
+        <name><text>RiskAssessment</text></name>
+        <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><lane order="2" color="#fecaca"/></toolspecific>
+        <graphics><position x="0" y="400"/><dimension x="1400" y="240"/></graphics>
+        <referencePlace id="riskRequest_in" ref="riskRequest">
+          <name><text>riskRequest</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="560" y="400"/></graphics>
+        </referencePlace>
+        <page id="Scoring">
+          <name><text>Scoring</text></name>
+          <graphics><position x="440" y="440"/><dimension x="300" y="160"/></graphics>
+          <transition id="computeScore">
+            <name><text>computeScore</text></name>
+            <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+              <type>timeTransitionType</type>
+              <time start="2" end="5"/>
+            </toolspecific>
+            <graphics><position x="520" y="525"/></graphics>
+          </transition>
+          <place id="score">
+            <name><text>score</text></name>
+            <initialMarking><text>0</text></initialMarking>
+            <graphics><position x="660" y="525"/></graphics>
+          </place>
+        </page>
+        <referencePlace id="scoreRef" ref="score">
+          <name><text>scoreRef</text></name>
+          <graphics><position x="920" y="525"/></graphics>
+        </referencePlace>
+        <transition id="writeReport">
+          <name><text>writeReport</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="1080" y="525"/></graphics>
+        </transition>
+        <place id="riskReport">
+          <name><text>riskReport</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="1000" y="400"/></graphics>
+        </place>
+        <arc id="a13" source="riskRequest_in" target="computeScore"/>
+        <arc id="a14" source="computeScore" target="score"/>
+        <arc id="a15" source="scoreRef" target="writeReport"/>
+        <arc id="a16" source="writeReport" target="riskReport"/>
+      </page>
+      <page id="Manager">
+        <name><text>Manager</text></name>
+        <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><lane order="3" color="#bbf7d0"/></toolspecific>
+        <graphics><position x="0" y="640"/><dimension x="1400" y="200"/></graphics>
+        <referencePlace id="decisionRequest_in" ref="decisionRequest">
+          <name><text>decisionRequest</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="800" y="640"/></graphics>
+        </referencePlace>
+        <transition id="approve">
+          <name><text>approve</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="1000" y="710"/></graphics>
+        </transition>
+        <transition id="reject">
+          <name><text>reject</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="1000" y="790"/></graphics>
+        </transition>
+        <place id="approval">
+          <name><text>approval</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="1180" y="640"/></graphics>
+        </place>
+        <place id="rejection">
+          <name><text>rejection</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="1340" y="640"/></graphics>
+        </place>
+        <arc id="a17" source="decisionRequest_in" target="approve"/>
+        <arc id="a18" source="decisionRequest_in" target="reject"/>
+        <arc id="a19" source="approve" target="approval"/>
+        <arc id="a20" source="reject" target="rejection"/>
+      </page>
+    </page>
+  </net>
+</pnml>

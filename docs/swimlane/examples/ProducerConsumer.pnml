@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pnml xmlns="http://www.pnml.org/version-2009/grammar/pnml">
+  <net id="ProducerConsumer" type="http://www.pnml.org/version-2009/grammar/ptnet">
+    <name><text>ProducerConsumer</text></name>
+    <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><swimlaneNet orientation="horizontal"/></toolspecific>
+    <page id="root">
+      <page id="Producer">
+        <name><text>Producer</text></name>
+        <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><lane order="0" color="#fed7aa"/></toolspecific>
+        <graphics><position x="0" y="0"/><dimension x="1100" y="200"/></graphics>
+        <place id="credits">
+          <name><text>credits</text></name>
+          <initialMarking><text>3</text></initialMarking>
+          <graphics><position x="200" y="150"/></graphics>
+        </place>
+        <transition id="produce">
+          <name><text>produce</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>timeTransitionType</type>
+            <time start="1" end="2"/>
+          </toolspecific>
+          <graphics><position x="340" y="70"/></graphics>
+        </transition>
+        <place id="item">
+          <name><text>item</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="460" y="200"/></graphics>
+        </place>
+        <referencePlace id="ack_in" ref="ack">
+          <name><text>ack</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="880" y="200"/></graphics>
+        </referencePlace>
+        <transition id="regainCredit">
+          <name><text>regainCredit</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="880" y="130"/></graphics>
+        </transition>
+        <arc id="a1" source="credits" target="produce"/>
+        <arc id="a2" source="produce" target="item"/>
+        <arc id="a3" source="ack_in" target="regainCredit"/>
+        <arc id="a4" source="regainCredit" target="credits"/>
+      </page>
+      <page id="Consumer">
+        <name><text>Consumer</text></name>
+        <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><lane order="1" color="#e9d5ff"/></toolspecific>
+        <graphics><position x="0" y="200"/><dimension x="1100" y="240"/></graphics>
+        <referencePlace id="item_in" ref="item">
+          <name><text>item</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="460" y="200"/></graphics>
+        </referencePlace>
+        <place id="waiting">
+          <name><text>waiting</text></name>
+          <initialMarking><text>1</text></initialMarking>
+          <graphics><position x="740" y="390"/></graphics>
+        </place>
+        <transition id="consume">
+          <name><text>consume</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="600" y="310"/></graphics>
+        </transition>
+        <place id="consumed">
+          <name><text>consumed</text></name>
+          <initialMarking><text>0</text></initialMarking>
+          <graphics><position x="740" y="310"/></graphics>
+        </place>
+        <transition id="acknowledge">
+          <name><text>acknowledge</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="880" y="310"/></graphics>
+        </transition>
+        <place id="ack">
+          <name><text>ack</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="880" y="200"/></graphics>
+        </place>
+        <place id="shift">
+          <name><text>shift</text></name>
+          <initialMarking><text>1</text></initialMarking>
+          <graphics><position x="180" y="270"/></graphics>
+        </place>
+        <transition id="endShift">
+          <name><text>endShift</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="320" y="360"/></graphics>
+        </transition>
+        <place id="offDuty">
+          <name><text>offDuty</text></name>
+          <initialMarking><text>0</text></initialMarking>
+          <graphics><position x="180" y="380"/></graphics>
+        </place>
+        <arc id="a5" source="item_in" target="consume"/>
+        <arc id="a6" source="waiting" target="consume"/>
+        <arc id="a7" source="consume" target="consumed"/>
+        <arc id="a8" source="consumed" target="acknowledge"/>
+        <arc id="a9" source="acknowledge" target="ack"/>
+        <arc id="a10" source="acknowledge" target="waiting"/>
+        <arc id="a11" source="shift" target="endShift"/>
+        <arc id="a12" source="item_in" target="endShift">
+          <toolspecific tool="ModernPetriEditor" version="1.0" type="inhibitor"/>
+        </arc>
+        <arc id="a13" source="endShift" target="offDuty"/>
+      </page>
+    </page>
+  </net>
+</pnml>

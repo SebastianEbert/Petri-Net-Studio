@@ -229,6 +229,8 @@ By R5–R9, the result satisfies S1–S5 for *H* = the handover places, with *λ
 
 `deliver` in the Courier lane is a timed transition, using the toolspecific of the base editor next to the swimlane annotations.
 
+Further examples in the same folder: `RequestResponse.pnml` (a cycle with handovers in both directions), `ProducerConsumer.pnml` (an inhibitor arc from a handover input) and `LoanApplication.pnml` (a sub-page and a reference inside a lane).
+
 ## 9. Metamodel
 
 The normative metamodel is [`swimlane.ecore`](swimlane.ecore). It also contains the rules of section 5 as OCL invariants. In the metamodel, lane order is the position in `SwimlaneNet.lanes`, and the handover pair is a pair of opposite references. In PNML these are the `order` attribute and the `ref` attribute.

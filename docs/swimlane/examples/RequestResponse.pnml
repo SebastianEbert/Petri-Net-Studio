@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pnml xmlns="http://www.pnml.org/version-2009/grammar/pnml">
+  <net id="RequestResponse" type="http://www.pnml.org/version-2009/grammar/ptnet">
+    <name><text>RequestResponse</text></name>
+    <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><swimlaneNet orientation="horizontal"/></toolspecific>
+    <page id="root">
+      <page id="Client">
+        <name><text>Client</text></name>
+        <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><lane order="0" color="#bfdbfe"/></toolspecific>
+        <graphics><position x="0" y="0"/><dimension x="1000" y="200"/></graphics>
+        <place id="idle">
+          <name><text>idle</text></name>
+          <initialMarking><text>1</text></initialMarking>
+          <graphics><position x="160" y="60"/></graphics>
+        </place>
+        <transition id="sendRequest">
+          <name><text>sendRequest</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="300" y="110"/></graphics>
+        </transition>
+        <place id="request">
+          <name><text>request</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="400" y="200"/></graphics>
+        </place>
+        <referencePlace id="response_in" ref="response">
+          <name><text>response</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="760" y="200"/></graphics>
+        </referencePlace>
+        <transition id="receiveResponse">
+          <name><text>receiveResponse</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="820" y="110"/></graphics>
+        </transition>
+        <place id="processed">
+          <name><text>processed</text></name>
+          <initialMarking><text>0</text></initialMarking>
+          <graphics><position x="940" y="110"/></graphics>
+        </place>
+        <arc id="a1" source="idle" target="sendRequest"/>
+        <arc id="a2" source="sendRequest" target="request"/>
+        <arc id="a3" source="response_in" target="receiveResponse"/>
+        <arc id="a4" source="receiveResponse" target="idle"/>
+        <arc id="a5" source="receiveResponse" target="processed"/>
+      </page>
+      <page id="Server">
+        <name><text>Server</text></name>
+        <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><lane order="1" color="#bbf7d0"/></toolspecific>
+        <graphics><position x="0" y="200"/><dimension x="1000" y="200"/></graphics>
+        <referencePlace id="request_in" ref="request">
+          <name><text>request</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="400" y="200"/></graphics>
+        </referencePlace>
+        <transition id="startHandling">
+          <name><text>startHandling</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>discreteTransitionType</type>
+          </toolspecific>
+          <graphics><position x="400" y="290"/></graphics>
+        </transition>
+        <place id="ready">
+          <name><text>ready</text></name>
+          <initialMarking><text>1</text></initialMarking>
+          <graphics><position x="530" y="360"/></graphics>
+        </place>
+        <place id="busy">
+          <name><text>busy</text></name>
+          <initialMarking><text>0</text></initialMarking>
+          <graphics><position x="530" y="290"/></graphics>
+        </place>
+        <transition id="finish">
+          <name><text>finish</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>timeTransitionType</type>
+            <time start="1" end="3"/>
+          </toolspecific>
+          <graphics><position x="660" y="290"/></graphics>
+        </transition>
+        <place id="response">
+          <name><text>response</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="760" y="200"/></graphics>
+        </place>
+        <arc id="a6" source="request_in" target="startHandling"/>
+        <arc id="a7" source="ready" target="startHandling"/>
+        <arc id="a8" source="startHandling" target="busy"/>
+        <arc id="a9" source="busy" target="finish"/>
+        <arc id="a10" source="finish" target="response"/>
+        <arc id="a11" source="finish" target="ready"/>
+      </page>
+    </page>
+  </net>
+</pnml>
