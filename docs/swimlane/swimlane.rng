@@ -157,6 +157,12 @@
         <data type="string"><except><value>de.tudresden.inf.st.pnml.swimlane</value></except></data>
       </attribute>
       <attribute name="version"/>
+      <!-- other tools may add attributes, e.g. type="inhibitor" on arcs -->
+      <zeroOrMore>
+        <attribute>
+          <anyName><except><name ns="">tool</name><name ns="">version</name></except></anyName>
+        </attribute>
+      </zeroOrMore>
       <zeroOrMore>
         <choice>
           <text/>
