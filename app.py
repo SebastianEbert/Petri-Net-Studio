@@ -16,6 +16,8 @@ def index():
     # Serve a different HTML file based on the launch flag
     if EDITOR_MODE == "dineros":
         return render_template('dineros.html')
+    elif EDITOR_MODE == "swimlane":
+        return render_template('swimlane.html')
     else:
         return render_template('index.html')
 
@@ -42,10 +44,16 @@ def storage():
 if __name__ == '__main__':
     # Set up the argument parser
     parser = argparse.ArgumentParser(description="Petri Net Editor Server")
-    parser.add_argument(
-        '--dineros', 
-        action='store_true', 
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        '--dineros',
+        action='store_true',
         help='Launch the Dineros configuration of the editor'
+    )
+    mode.add_argument(
+        '--swimlane',
+        action='store_true',
+        help='Launch the swimlane editor (lanes and handovers, see docs/swimlane/spec.md)'
     )
     parser.add_argument(
         '--host',
@@ -63,6 +71,9 @@ if __name__ == '__main__':
     if args.dineros:
         EDITOR_MODE = "dineros"
         print("Starting Petri Net Editor in DINEROS mode...")
+    elif args.swimlane:
+        EDITOR_MODE = "swimlane"
+        print("Starting Petri Net Editor in SWIMLANE mode...")
     else:
         print("Starting Petri Net Editor in DEFAULT mode...")
 

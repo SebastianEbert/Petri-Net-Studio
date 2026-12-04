@@ -63,6 +63,14 @@ Use the following command to use it with the DiNeROS modeling language within yo
 python app.py --dineros
 ```
 
+Use the following command for swimlane Petri nets: lanes for actors, and handovers (places shared between exactly two lanes) as the only connection between lanes:
+
+```
+python app.py --swimlane
+```
+
+A net from the models folder can be opened directly, e.g. `http://localhost:5000/?model=/models/OrderProcess.pnml` (start the server in `docs/swimlane/examples`, or pass `--models <folder>`). See the [swimlane guide](docs/swimlane/README.md) for how to use it; the format, its rules and the metamodel are specified in [docs/swimlane/spec.md](docs/swimlane/spec.md). Check a file with `python docs/swimlane/validate.py net.pnml --schema`.
+
 ### 4. Open the Editor
 Once the server boots, open your modern web browser (Chrome, Edge, or Firefox) and navigate to:
 

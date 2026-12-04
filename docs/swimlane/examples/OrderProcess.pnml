@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Swimlane net example (spec.md, section 8): Customer -> Shop -> Courier -> Customer -->
+<pnml xmlns="http://www.pnml.org/version-2009/grammar/pnml">
+  <net id="OrderProcess" type="http://www.pnml.org/version-2009/grammar/ptnet">
+    <name><text>OrderProcess</text></name>
+    <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1">
+      <swimlaneNet orientation="horizontal"/>
+    </toolspecific>
+    <page id="root">
+
+      <page id="Customer">
+        <name><text>Customer</text></name>
+        <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><lane order="0" color="#fde68a"/></toolspecific>
+        <graphics><position x="0" y="0"/><dimension x="1000" y="200"/></graphics>
+        <place id="ready">
+          <name><text>ready</text></name>
+          <initialMarking><text>1</text></initialMarking>
+          <graphics><position x="100" y="100"/></graphics>
+        </place>
+        <transition id="placeOrder">
+          <name><text>placeOrder</text></name>
+          <graphics><position x="200" y="100"/></graphics>
+        </transition>
+        <place id="order">
+          <name><text>order</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="300" y="200"/></graphics>
+        </place>
+        <referencePlace id="delivery_in" ref="delivery">
+          <name><text>delivery</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="700" y="200"/></graphics>
+        </referencePlace>
+        <transition id="receiveGoods">
+          <name><text>receiveGoods</text></name>
+          <graphics><position x="800" y="100"/></graphics>
+        </transition>
+        <place id="done">
+          <name><text>done</text></name>
+          <initialMarking><text>0</text></initialMarking>
+          <graphics><position x="900" y="100"/></graphics>
+        </place>
+        <arc id="a1" source="ready" target="placeOrder"/>
+        <arc id="a2" source="placeOrder" target="order"/>
+        <arc id="a3" source="delivery_in" target="receiveGoods"/>
+        <arc id="a4" source="receiveGoods" target="done"/>
+      </page>
+
+      <page id="Shop">
+        <name><text>Shop</text></name>
+        <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><lane order="1" color="#bfdbfe"/></toolspecific>
+        <graphics><position x="0" y="200"/><dimension x="1000" y="200"/></graphics>
+        <referencePlace id="order_in" ref="order">
+          <name><text>order</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="300" y="200"/></graphics>
+        </referencePlace>
+        <transition id="acceptOrder">
+          <name><text>acceptOrder</text></name>
+          <graphics><position x="400" y="300"/></graphics>
+        </transition>
+        <place id="shipment">
+          <name><text>shipment</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="500" y="400"/></graphics>
+        </place>
+        <arc id="a5" source="order_in" target="acceptOrder"/>
+        <arc id="a6" source="acceptOrder" target="shipment"/>
+      </page>
+
+      <page id="Courier">
+        <name><text>Courier</text></name>
+        <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><lane order="2" color="#bbf7d0"/></toolspecific>
+        <graphics><position x="0" y="400"/><dimension x="1000" y="200"/></graphics>
+        <referencePlace id="shipment_in" ref="shipment">
+          <name><text>shipment</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handoverIn/></toolspecific>
+          <graphics><position x="500" y="400"/></graphics>
+        </referencePlace>
+        <transition id="deliver">
+          <name><text>deliver</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.distributedPN" version="0.2">
+            <type>timeTransitionType</type>
+            <time start="1" end="3"/>
+          </toolspecific>
+          <graphics><position x="600" y="500"/></graphics>
+        </transition>
+        <!-- handover to Customer (lane 0): the pipe crosses the Shop lane -->
+        <place id="delivery">
+          <name><text>delivery</text></name>
+          <toolspecific tool="de.tudresden.inf.st.pnml.swimlane" version="0.1"><handover/></toolspecific>
+          <graphics><position x="700" y="400"/></graphics>
+        </place>
+        <arc id="a7" source="shipment_in" target="deliver"/>
+        <arc id="a8" source="deliver" target="delivery"/>
+      </page>
+
+    </page>
+  </net>
+</pnml>

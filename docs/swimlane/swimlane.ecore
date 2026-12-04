@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Metamodel of swimlane Petri nets, version 0.1. See spec.md.
+  Invariants are written in OCL (Pivot) and named after the rules of spec.md, section 5.
+  Mapping to PNML: lane order = position in SwimlaneNet.lanes (PNML: lane/@order);
+  HandoverPlace.input / HandoverInput.handover = PNML referencePlace/@ref.
+-->
+<ecore:EPackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" name="swimlane"
+    nsURI="http://www.tudresden.de/inf/st/pnml/swimlane/0.1" nsPrefix="swimlane">
+  <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+    <details key="invocationDelegates" value="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot"/>
+    <details key="settingDelegates" value="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot"/>
+    <details key="validationDelegates" value="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot"/>
+  </eAnnotations>
+
+  <!-- ===== Base classes ===== -->
+
+  <eClassifiers xsi:type="ecore:EClass" name="NamedElement" abstract="true">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="id" lowerBound="1" iD="true"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="name"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="LaneMember" abstract="true" interface="true">
+    <eOperations name="lane" eType="#//Lane">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot">
+        <details key="body" value="oclContainer().oclAsType(LaneMember).lane()"/>
+      </eAnnotations>
+    </eOperations>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="Container" abstract="true" eSuperTypes="#//LaneMember">
+    <eStructuralFeatures xsi:type="ecore:EReference" name="elements" upperBound="-1"
+        eType="#//PageElement" containment="true"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="arcs" upperBound="-1"
+        eType="#//Arc" containment="true"/>
+  </eClassifiers>
+
+  <!-- ===== Net and lanes ===== -->
+
+  <eClassifiers xsi:type="ecore:EClass" name="SwimlaneNet" eSuperTypes="#//NamedElement">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="orientation" eType="#//Orientation"
+        defaultValueLiteral="horizontal"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="lanes" lowerBound="1" upperBound="-1"
+        eType="#//Lane" containment="true">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Lanes from top (PNML order 0) to bottom."/>
+      </eAnnotations>
+    </eStructuralFeatures>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="Lane" eSuperTypes="#//NamedElement #//Container">
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+      <details key="constraints" value="validColor"/>
+    </eAnnotations>
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot">
+      <details key="validColor" value="color = null or color.matches('#[0-9a-fA-F]{6}')"/>
+    </eAnnotations>
+    <eOperations name="lane" eType="#//Lane">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot">
+        <details key="body" value="self"/>
+      </eAnnotations>
+    </eOperations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="color" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EString">
+      <eAnnotations source="http://www.eclipse.org/emf/2002/GenModel">
+        <details key="documentation" value="Optional background color, #rrggbb. Presentation only."/>
+      </eAnnotations>
+    </eStructuralFeatures>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="x" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="y" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="width" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="height" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+  </eClassifiers>
+
+  <!-- ===== Diagram elements ===== -->
+
+  <eClassifiers xsi:type="ecore:EClass" name="PageElement" abstract="true"
+      eSuperTypes="#//NamedElement #//LaneMember">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="x" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="y" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="Page" eSuperTypes="#//PageElement #//Container">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="width" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="height" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="Node" abstract="true" eSuperTypes="#//PageElement"/>
+  <eClassifiers xsi:type="ecore:EClass" name="PlaceNode" abstract="true" eSuperTypes="#//Node"/>
+  <eClassifiers xsi:type="ecore:EClass" name="TransitionNode" abstract="true" eSuperTypes="#//Node"/>
+
+  <eClassifiers xsi:type="ecore:EClass" name="Place" eSuperTypes="#//PlaceNode">
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="initialMarking" defaultValueLiteral="0"
+        eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="HandoverPlace" eSuperTypes="#//Place">
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+      <details key="constraints" value="R7_otherLane R9_emptyInitially R10_directInLane"/>
+    </eAnnotations>
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot">
+      <details key="R7_otherLane" value="input.lane() &lt;&gt; lane()"/>
+      <details key="R9_emptyInitially" value="initialMarking = 0"/>
+      <details key="R10_directInLane" value="oclContainer().oclIsKindOf(Lane)"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="input" lowerBound="1"
+        eType="#//HandoverInput" eOpposite="#//HandoverInput/handover"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="HandoverInput" eSuperTypes="#//PlaceNode">
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+      <details key="constraints" value="R10_directInLane"/>
+    </eAnnotations>
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot">
+      <details key="R10_directInLane" value="oclContainer().oclIsKindOf(Lane)"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="handover" lowerBound="1"
+        eType="#//HandoverPlace" eOpposite="#//HandoverPlace/input"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="ReferencePlace" eSuperTypes="#//PlaceNode">
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+      <details key="constraints" value="R6_sameLane R6_notHandover"/>
+    </eAnnotations>
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot">
+      <details key="R6_sameLane" value="ref.lane() = lane()"/>
+      <details key="R6_notHandover" value="not ref.oclIsKindOf(HandoverPlace) and not ref.oclIsKindOf(HandoverInput)"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="ref" lowerBound="1" eType="#//PlaceNode"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="Transition" eSuperTypes="#//TransitionNode">
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+      <details key="constraints" value="validInterval"/>
+    </eAnnotations>
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot">
+      <details key="validInterval" value="kind = TransitionKind::timed implies (0 &lt;= earliest and earliest &lt;= latest)"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="kind" eType="#//TransitionKind"
+        defaultValueLiteral="discrete"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="earliest" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="latest" eType="ecore:EDataType http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="ReferenceTransition" eSuperTypes="#//TransitionNode">
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+      <details key="constraints" value="R6_sameLane"/>
+    </eAnnotations>
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot">
+      <details key="R6_sameLane" value="ref.lane() = lane()"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="ref" lowerBound="1" eType="#//TransitionNode"/>
+  </eClassifiers>
+
+  <eClassifiers xsi:type="ecore:EClass" name="Arc" eSuperTypes="#//NamedElement #//LaneMember">
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore">
+      <details key="constraints" value="bipartite inhibitorFromPlace R5_sameLane R8_handoverOnlyProduced R8_handoverInputOnlyConsumed"/>
+    </eAnnotations>
+    <eAnnotations source="http://www.eclipse.org/emf/2002/Ecore/OCL/Pivot">
+      <details key="bipartite" value="source.oclIsKindOf(PlaceNode) &lt;&gt; target.oclIsKindOf(PlaceNode)"/>
+      <details key="inhibitorFromPlace" value="kind = ArcKind::inhibitor implies source.oclIsKindOf(PlaceNode)"/>
+      <details key="R5_sameLane" value="source.lane() = lane() and target.lane() = lane()"/>
+      <details key="R8_handoverOnlyProduced" value="not source.oclIsKindOf(HandoverPlace)"/>
+      <details key="R8_handoverInputOnlyConsumed" value="not target.oclIsKindOf(HandoverInput)"/>
+    </eAnnotations>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="source" lowerBound="1" eType="#//Node"/>
+    <eStructuralFeatures xsi:type="ecore:EReference" name="target" lowerBound="1" eType="#//Node"/>
+    <eStructuralFeatures xsi:type="ecore:EAttribute" name="kind" eType="#//ArcKind"
+        defaultValueLiteral="normal"/>
+  </eClassifiers>
+
+  <!-- ===== Enumerations ===== -->
+
+  <eClassifiers xsi:type="ecore:EEnum" name="Orientation">
+    <eLiterals name="horizontal"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EEnum" name="TransitionKind">
+    <eLiterals name="discrete"/>
+    <eLiterals name="timed" value="1"/>
+  </eClassifiers>
+  <eClassifiers xsi:type="ecore:EEnum" name="ArcKind">
+    <eLiterals name="normal"/>
+    <eLiterals name="inhibitor" value="1"/>
+  </eClassifiers>
+</ecore:EPackage>

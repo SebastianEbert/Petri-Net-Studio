@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  RELAX NG schema for swimlane Petri nets, version 0.1 (see spec.md).
+
+  Checks the XML shape: a PNML 2009 P/T net document, with the toolspecific
+  content of de.tudresden.inf.st.pnml.swimlane allowed only on the element kinds
+  it belongs to. Toolspecifics of other tools are accepted unchanged.
+  Rules that depend on context (where lanes are, which lane a node is in,
+  how handovers pair up; R1-R10 in spec.md) are checked by validate.py.
+
+  Validate with xmllint (options noout, relaxng swimlane.rng) or validate.py
+-->
+<grammar xmlns="http://relaxng.org/ns/structure/1.0"
+         ns="http://www.pnml.org/version-2009/grammar/pnml"
+         datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes">
+
+  <start>
+    <element name="pnml">
+      <oneOrMore><ref name="net"/></oneOrMore>
+    </element>
+  </start>
+
+  <define name="net">
+    <element name="net">
+      <attribute name="id"><data type="ID"/></attribute>
+      <attribute name="type"><value>http://www.pnml.org/version-2009/grammar/ptnet</value></attribute>
+      <interleave>
+        <optional><ref name="name"/></optional>
+        <zeroOrMore><ref name="toolspecific.net"/></zeroOrMore>
+        <oneOrMore><ref name="page"/></oneOrMore>
+      </interleave>
+    </element>
+  </define>
+
+  <define name="page">
+    <element name="page">
+      <attribute name="id"><data type="ID"/></attribute>
+      <interleave>
+        <optional><ref name="name"/></optional>
+        <zeroOrMore><ref name="toolspecific.page"/></zeroOrMore>
+        <optional><ref name="graphics"/></optional>
+        <zeroOrMore>
+          <choice>
+            <ref name="page"/>
+            <ref name="place"/>
+            <ref name="transition"/>
+            <ref name="referencePlace"/>
+            <ref name="referenceTransition"/>
+            <ref name="arc"/>
+          </choice>
+        </zeroOrMore>
+      </interleave>
+    </element>
+  </define>
+
+  <define name="place">
+    <element name="place">
+      <attribute name="id"><data type="ID"/></attribute>
+      <interleave>
+        <optional><ref name="name"/></optional>
+        <optional>
+          <element name="initialMarking">
+            <interleave>
+              <element name="text"><data type="nonNegativeInteger"/></element>
+              <optional><ref name="graphics"/></optional>
+            </interleave>
+          </element>
+        </optional>
+        <zeroOrMore><ref name="toolspecific.place"/></zeroOrMore>
+        <optional><ref name="graphics"/></optional>
+      </interleave>
+    </element>
+  </define>
+
+  <define name="transition">
+    <element name="transition">
+      <attribute name="id"><data type="ID"/></attribute>
+      <interleave>
+        <optional><ref name="name"/></optional>
+        <zeroOrMore><ref name="toolspecific.foreign"/></zeroOrMore>
+        <optional><ref name="graphics"/></optional>
+      </interleave>
+    </element>
+  </define>
+
+  <define name="referencePlace">
+    <element name="referencePlace">
+      <attribute name="id"><data type="ID"/></attribute>
+      <attribute name="ref"><data type="IDREF"/></attribute>
+      <interleave>
+        <optional><ref name="name"/></optional>
+        <zeroOrMore><ref name="toolspecific.referencePlace"/></zeroOrMore>
+        <optional><ref name="graphics"/></optional>
+      </interleave>
+    </element>
+  </define>
+
+  <define name="referenceTransition">
+    <element name="referenceTransition">
+      <attribute name="id"><data type="ID"/></attribute>
+      <attribute name="ref"><data type="IDREF"/></attribute>
+      <interleave>
+        <optional><ref name="name"/></optional>
+        <zeroOrMore><ref name="toolspecific.foreign"/></zeroOrMore>
+        <optional><ref name="graphics"/></optional>
+      </interleave>
+    </element>
+  </define>
+
+  <define name="arc">
+    <element name="arc">
+      <attribute name="id"><data type="ID"/></attribute>
+      <attribute name="source"><data type="IDREF"/></attribute>
+      <attribute name="target"><data type="IDREF"/></attribute>
+      <interleave>
+        <optional><ref name="name"/></optional>
+        <optional>
+          <element name="inscription">
+            <interleave>
+              <element name="text"><data type="positiveInteger"/></element>
+              <optional><ref name="graphics"/></optional>
+            </interleave>
+          </element>
+        </optional>
+        <zeroOrMore><ref name="toolspecific.foreign"/></zeroOrMore>
+        <optional><ref name="graphics"/></optional>
+      </interleave>
+    </element>
+  </define>
+
+  <!-- ===== Labels and graphics (kept loose: informative only) ===== -->
+
+  <define name="name">
+    <element name="name">
+      <interleave>
+        <element name="text"><text/></element>
+        <optional><ref name="graphics"/></optional>
+      </interleave>
+    </element>
+  </define>
+
+  <define name="graphics">
+    <element name="graphics"><ref name="anyContent"/></element>
+  </define>
+
+  <!-- ===== Toolspecifics ===== -->
+
+  <define name="swimlaneTool">
+    <attribute name="tool"><value>de.tudresden.inf.st.pnml.swimlane</value></attribute>
+    <attribute name="version"><data type="string"><param name="pattern">0\.[0-9]+</param></data></attribute>
+  </define>
+
+  <!-- any tool except this extension, with any content -->
+  <define name="toolspecific.foreign">
+    <element name="toolspecific">
+      <attribute name="tool">
+        <data type="string"><except><value>de.tudresden.inf.st.pnml.swimlane</value></except></data>
+      </attribute>
+      <attribute name="version"/>
+      <zeroOrMore>
+        <choice>
+          <text/>
+          <element><anyName/><ref name="anyContent"/></element>
+        </choice>
+      </zeroOrMore>
+    </element>
+  </define>
+
+  <define name="toolspecific.net">
+    <choice>
+      <ref name="toolspecific.foreign"/>
+      <element name="toolspecific">
+        <ref name="swimlaneTool"/>
+        <element name="swimlaneNet">
+          <attribute name="orientation"><value>horizontal</value></attribute>
+        </element>
+      </element>
+    </choice>
+  </define>
+
+  <define name="toolspecific.page">
+    <choice>
+      <ref name="toolspecific.foreign"/>
+      <element name="toolspecific">
+        <ref name="swimlaneTool"/>
+        <element name="lane">
+          <attribute name="order"><data type="nonNegativeInteger"/></attribute>
+          <optional>
+            <attribute name="color"><data type="string"><param name="pattern">#[0-9a-fA-F]{6}</param></data></attribute>
+          </optional>
+        </element>
+      </element>
+    </choice>
+  </define>
+
+  <define name="toolspecific.place">
+    <choice>
+      <ref name="toolspecific.foreign"/>
+      <element name="toolspecific">
+        <ref name="swimlaneTool"/>
+        <element name="handover"><empty/></element>
+      </element>
+    </choice>
+  </define>
+
+  <define name="toolspecific.referencePlace">
+    <choice>
+      <ref name="toolspecific.foreign"/>
+      <element name="toolspecific">
+        <ref name="swimlaneTool"/>
+        <element name="handoverIn"><empty/></element>
+      </element>
+    </choice>
+  </define>
+
+  <define name="anyContent">
+    <zeroOrMore>
+      <choice>
+        <attribute><anyName/></attribute>
+        <text/>
+        <element><anyName/><ref name="anyContent"/></element>
+      </choice>
+    </zeroOrMore>
+  </define>
+</grammar>
